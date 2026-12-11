@@ -15,3 +15,16 @@
   - 헤르메스 압축 설정: qwen4-35b-a3b-compact 임계값 0.45(약 29k) → 0.60(약 39k), proactive_prune_tokens 0 → 8192. 50k 위험선 아래라 여유 있음. 백업: /home/ddj/.hermes/config.yaml.bak-20261211-muse-compact
 - 관련 스킬 (헤르메스): `windows-uia-ref-control` — Python uiautomation 기반 UIA ref 조작 스킬. agent-desktop이 권장 엔진이고, uiautomation은 Node가 없거나 agent-desktop이 안 뜨는 경우의 폴백이다. 자세한 비교는 해당 스킬의 "agent-desktop — 권장 엔진 (2026-12-11 병합)" 섹션을 볼 것.
 - 소스 오브 트루스: 헤르메스(`/home/ddj/.agents/skills/agent-desktop/`)가 원본이다. 매일 07:00 헤르메스→뮤즈 동기화는 한 방향이라, 뮤즈 쪽에서만 고친 내용은 동기화 때 헤르메스본으로 덮어쓰인다. 이 스킬을 고칠 때는 헤르메스본을 먼저 고치고 뮤즈로 동기화할 것. GitHub 저장소(https://github.com/puhapuru/agent-desktop-skill)는 배포용 사본이다.
+
+## 헤르메스 + Qwen4 연결 (2026-12-11)
+
+- 헤르메스가 Qwen4(Strata)로 데스크톱을 조종하는 경로: `~/.hermes/scripts/ad-desktop.sh <agent-desktop 인자>` — hp에서 실행하면 데스크톱 예약 작업 AD-Muse(숨김 PowerShell 실행기, 대화형 세션 /it)가 agent-desktop을 실행하고 결과를 `ad-out.json`으로 받아온다. 2026-12-11 실측: list-apps 약 5초.
+- hp 리눅스에서 agent-desktop을 직접 실행하지 말 것 — 리눅스 앱만 보이고 윈도우 UIA는 안 보인다.
+- Qwen4(Strata) 프로필: `qwen4` (모델 qwen4-35b-a3b-compact, http://100.99.168.90:8080/v1, 컨텍스트 64k, 압축 임계값 0.60). 호출 전 Strata가 살아 있는지 확인할 것 — 게임 실행 중이면 가드(strata-guard)가 Strata를 내릴 수 있고, 유휴 15분이면 내려간다. 필요하면 hp에서 ssh로 `C:\Users\puhap\strata-wake.ps1`을 실행해 깨운다.
+- 컨텍스트 절약: 스냅샷은 필요한 창만 --window-id로, list-apps 반복 금지, ref·값만 요약해서 넘기고, 단계별 진행 상황은 파일에 기록한다.
+
+## Qwen4 실측 결과 (2026-12-11)
+
+- Hermes CLI `qwen4 -z`로 list-apps 테스트 성공 (약 82초): notepad.exe 2개(PID 14908, 10360) 정확히 보고. 브릿지 실제 호출 확인됨 (`ad-out.json` 09:19 갱신). Qwen4의 도구 호출·다단계 브릿지 흐름은 동작한다.
+- 주의: Strata는 프록시 작업 중 8082로 이동했고, 프록시(:8080)는 아직 안 떠 있다. Hermes 설정은 8080을 가리키므로, 프록시가 뜰 때까지 Hermes의 Qwen4 경로는 안 된다. 테스트 때는 설정을 8082로 임시 변경했다가 원복했다 (백업: `config.yaml.bak-20261211-qwen4test`).
+- 방화벽: Strata python(`...\Strata\terminal\0.1.77\python\python.exe`)에 인바운드 Block 규칙 2개가 걸려 있어 hp에서 Strata 포트로 TCP 연결이 타임아웃됐다. Block 규칙 2개를 비활성화하고 Tailscale 대역(100.64.0.0/10)에서만 TCP 8082를 허용하는 규칙("Strata serve 8082 (Tailscale only)")을 추가했다. 되돌리려면 해당 Allow 규칙을 삭제하고 Block 규칙 2개를 다시 활성화하면 된다.

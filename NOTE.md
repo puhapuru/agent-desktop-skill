@@ -6,6 +6,7 @@
 - Windows: 대화형 데스크톱 세션(WinSta0\Default)에서 실행해야 함. SSH/서비스 세션에서는 UIA를 읽을 수 없음. 관리자 권한 앱은 동일 권한으로 실행해야 입력 가능.
 - Windows 데스크톱 본체 설치 완료 (2026-12-11): `npm install -g agent-desktop`로 1.4.1 설치, `agent-desktop status` accessibility granted. SSH 세션에서는 UIA를 읽을 수 없어 `list-apps`가 비어 있었다.
 - Muse에서 데스크톱 agent-desktop을 부르는 방법: `~/workspace/tools/agent-desktop-desktop.sh <args>` — SSH(hp 경유) → 예약 작업 AD-Muse를 대화형 세션(/it)으로 실행 → `C:\Users\puhap\ad-out.json`을 읽어온다. 예: `./agent-desktop-desktop.sh list-apps`. 2026-12-11 테스트 성공: explorer, msedge, WindowsTerminal, MiniVI-Launcher, PathOfExile_KG.exe 등이 보였다.
+- 검은 cmd 창 안 뜨게 (2026-12-11 수정): AD-Muse 작업은 `cmd /c agent-desktop ...`이 아니라 숨김 PowerShell 실행기 `C:\Users\puhap\ad-run-hidden.ps1`을 `-WindowStyle Hidden`으로 실행한다. 인자는 JSON 배열(`ad-cmd.json`, base64 전달)로 넘겨서 띄어쓰기/한글 인자도 깨지지 않는다. 이전 방식의 인자 쪼개짐 문제도 이걸로 해결됐다.
 - Qwen4와 함께 쓰는 경우: agent-desktop은 UIA 텍스트라 비전 모델이 필요 없어 로컬 Qwen4와 잘 맞는다. 다만 Strata Qwen4 컨텍스트 64k라 스냅샷이 크면 압축이 자주 개입한다.
 - 컨텍스트 절약 규칙 (2026-12-11, Qwen4 압축 문제 대응):
   - 스냅샷은 필요한 창·필요한 깊이만 찍는다. 전체 앱 목록(list-apps) 반복 호출 금지, --window-id로 특정 창만 본다.
